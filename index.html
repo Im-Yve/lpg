@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LPG System</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<style>
+  body {
+  margin: 0;
+  font-family: Arial;
+  background: #f5f5f5;
+}
+
+.container {
+  display: flex;
+}
+
+.sidebar {
+  width: 200px;
+  background: #1e1e1e;
+  color: white;
+  height: 100vh;
+  padding: 20px;
+}
+
+.sidebar button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px;
+  background: #ff7a1a;
+  border: none;
+  color: white;
+  cursor: pointer;
+}
+
+.content {
+  flex: 1;
+  padding: 20px;
+}
+
+.section {
+  display: none;
+}
+
+.section.active {
+  display: block;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+
+button {
+  padding: 8px 12px;
+  margin-top: 5px;
+  cursor: pointer;
+}
+
+.stats {
+  background: white;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.login-card {
+  width: 300px;
+  text-align: center;
+}
+
+input, select {
+  width: 90%;
+  padding: 10px;
+  margin: 10px 0;
+}
+</style>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="center">
+  <div class="card login-card">
+    <h2>Login</h2>
+
+    <select id="role">
+      <option value="customer">Customer</option>
+      <option value="admin">Admin</option>
+      <option value="rider">Rider</option>
+    </select>
+
+    <input type="text" id="username" placeholder="Enter username">
+
+    <button onclick="login()">Login</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="container" style="display:none;">
+
+  <div class="sidebar">
+    <h2 id="roleTitle"></h2>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <div class="content">
+
+    <!-- CUSTOMER -->
+    <div id="customer" class="section">
+      <h2>Customer Panel</h2>
+      <div id="products"></div>
+      <h3>Your Orders</h3>
+      <div id="customerOrders"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin" class="section">
+      <h2>Admin Dashboard</h2>
+      <p>Total Sales: ₱<span id="sales">0</span></p>
+      <p>Total Orders: <span id="totalOrders">0</span></p>
+      <div id="adminOrders"></div>
+    </div>
+
+    <!-- RIDER -->
+    <div id="rider" class="section">
+      <h2>Rider Panel</h2>
+      <div id="riderOrders"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="script.js">
+  // SESSION
+let currentUser = null;
+
+// LOGIN FUNCTION
+function login() {
+  let role = document.getElementById("role").value;
+  let username = document.getElementById("username").value;
+
+  if (!username) {
+    alert("Enter username");
+    return;
+  }
+
+  currentUser = { role, username };
+  localStorage.setItem("user", JSON.stringify(currentUser));
+
+  loadApp();
+}
+
+// LOAD APP AFTER LOGIN
+function loadApp() {
+  let user = JSON.parse(localStorage.getItem("user"));
+  if (!user) return;
+
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+
+  document.getElementById("roleTitle").innerText = user.role.toUpperCase();
+
+  // Show only user role
+  document.querySelectorAll(".section").forEach(sec => sec.style.display = "none");
+  document.getElementById(user.role).style.display = "block";
+}
+
+// LOGOUT
+function logout() {
+  localStorage.removeItem("user");
+  location.reload();
+}
+
+// ---------------- EXISTING SYSTEM ----------------
+
+// MOCK DATA
+let products = [
+  { id: 1, name: "LPG 11kg", price: 800 },
+  { id: 2, name: "LPG 22kg", price: 1500 }
+];
+
+let orders = [];
+let riders = ["Rider 1", "Rider 2"];
+let sales = 0;
+
+// PRODUCTS
+function renderProducts() {
+  let container = document.getElementById("products");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  products.forEach(p => {
+    container.innerHTML += `
+      <div class="card">
+        <h3>${p.name}</h3>
+        <p>₱${p.price}</p>
+        <button onclick="orderProduct(${p.id})">Order</button>
+      </div>
+    `;
+  });
+}
+
+// ORDER
+function orderProduct(id) {
+  let product = products.find(p => p.id === id);
+
+  let newOrder = {
+    id: Date.now(),
+    product: product.name,
+    price: product.price,
+    status: "Pending",
+    rider: null
+  };
+
+  orders.push(newOrder);
+  renderAll();
+}
+
+// ADMIN ACTIONS
+function approveOrder(id) {
+  let order = orders.find(o => o.id === id);
+  order.status = "Approved";
+  renderAll();
+}
+
+function assignRider(id) {
+  let rider = prompt("Assign Rider: Rider 1 / Rider 2");
+  let order = orders.find(o => o.id === id);
+
+  if (rider) {
+    order.rider = rider;
+    order.status = "Out for Delivery";
+  }
+
+  renderAll();
+}
+
+// RIDER ACTION
+function deliverOrder(id) {
+  let order = orders.find(o => o.id === id);
+  order.status = "Delivered";
+  sales += order.price;
+  renderAll();
+}
+
+// CUSTOMER VIEW
+function renderCustomerOrders() {
+  let container = document.getElementById("customerOrders");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  orders.forEach(o => {
+    container.innerHTML += `
+      <div class="card">
+        <p>${o.product}</p>
+        <p>Status: ${o.status}</p>
+      </div>
+    `;
+  });
+}
+
+// ADMIN VIEW
+function renderAdminOrders() {
+  let container = document.getElementById("adminOrders");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  orders.forEach(o => {
+    container.innerHTML += `
+      <div class="card">
+        <p>${o.product}</p>
+        <p>Status: ${o.status}</p>
+
+        ${o.status === "Pending" ? 
+          `<button onclick="approveOrder(${o.id})">Approve</button>` : ""}
+
+        ${o.status === "Approved" ? 
+          `<button onclick="assignRider(${o.id})">Assign Rider</button>` : ""}
+      </div>
+    `;
+  });
+
+  document.getElementById("sales").innerText = sales;
+  document.getElementById("totalOrders").innerText = orders.length;
+}
+
+// RIDER VIEW
+function renderRiderOrders() {
+  let container = document.getElementById("riderOrders");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  orders
+    .filter(o => o.rider)
+    .forEach(o => {
+      container.innerHTML += `
+        <div class="card">
+          <p>${o.product}</p>
+          <p>Status: ${o.status}</p>
+          <p>Assigned: ${o.rider}</p>
+
+          ${o.status === "Out for Delivery" ?
+            `<button onclick="deliverOrder(${o.id})">Delivered</button>` : ""}
+        </div>
+      `;
+    });
+}
+
+// RENDER ALL
+function renderAll() {
+  renderProducts();
+  renderCustomerOrders();
+  renderAdminOrders();
+  renderRiderOrders();
+}
+
+// INIT
+loadApp();
+renderAll();
+</script>
+</body>
+</html>
